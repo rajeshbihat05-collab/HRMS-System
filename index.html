@@ -2316,7 +2316,70 @@
         </div>
     </div>
 
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
     <script>
+        // --- FIREBASE CONFIGURATION ---
+        // INSTRUCTIONS FOR VERCEL/GITHUB DEPLOYMENT: 
+        // 1. Change USE_FIREBASE to true
+        // 2. Paste your Firebase config object below
+        const USE_FIREBASE = true;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDwVrhTR04lo-agdp45xbgvv1xGfMd--3Q",
+            authDomain: "hrms-tfo-5f979.firebaseapp.com",
+            databaseURL: "https://hrms-tfo-5f979-default-rtdb.firebaseio.com",
+            projectId: "hrms-tfo-5f979",
+            storageBucket: "hrms-tfo-5f979.firebasestorage.app",
+            messagingSenderId: "1033312419984",
+            appId: "1:1033312419984:web:b9c8f83efbf758fe701815",
+            measurementId: "G-XLZCT48WE1"
+        };
+
+        window.db = null;
+
+        function initFirebaseSync() {
+            if (typeof firebase !== 'undefined' && USE_FIREBASE) {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    window.db = firebase.database();
+                    console.log("🔥 Firebase connected successfully!");
+
+                    window.db.ref('hrms_data').on('value', (snapshot) => {
+                        const data = snapshot.val();
+                        if (data) {
+                            state.employees = data.employees || [];
+                            state.attendance = data.attendance || [];
+                            state.leaves = data.leaves || [];
+                            state.grievances = data.grievances || [];
+                            state.payroll = data.payroll || [];
+                            state.notifications = data.notifications || [];
+                            state.onboarding = data.onboarding || [];
+                            state.jobs = data.jobs || [];
+                            state.candidates = data.candidates || [];
+                            state.interviews = data.interviews || [];
+                            state.challans = data.challans || [];
+
+                            if (data.holidays && data.holidays.length > 0) {
+                                state.holidays = data.holidays;
+                            }
+
+                            // Re-render the UI smoothly if user is logged in
+                            if (state.currentUser && typeof ui !== 'undefined' && ui.initInterface) {
+                                ui.initInterface();
+                            }
+                        }
+                    });
+                } catch (e) {
+                    console.error("Firebase Initialization Error:", e);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initFirebaseSync);
+
         // --- DATA ---
         const state = {
             currentUser: null,
@@ -2443,6 +2506,7 @@
 
         const core = {
             sync() {
+                // Local Storage Backup
                 localStorage.setItem('tf_emps', JSON.stringify(state.employees));
                 localStorage.setItem('tf_attn', JSON.stringify(state.attendance));
                 localStorage.setItem('tf_leaves', JSON.stringify(state.leaves));
@@ -2455,6 +2519,24 @@
                 localStorage.setItem('tf_interviews', JSON.stringify(state.interviews));
                 localStorage.setItem('tf_challans', JSON.stringify(state.challans));
                 localStorage.setItem('tf_holidays', JSON.stringify(state.holidays));
+
+                // Push to Firebase Realtime Database
+                if (USE_FIREBASE && window.db) {
+                    window.db.ref('hrms_data').set({
+                        employees: state.employees,
+                        attendance: state.attendance,
+                        leaves: state.leaves,
+                        grievances: state.grievances,
+                        payroll: state.payroll,
+                        notifications: state.notifications,
+                        onboarding: state.onboarding,
+                        jobs: state.jobs,
+                        candidates: state.candidates,
+                        interviews: state.interviews,
+                        challans: state.challans,
+                        holidays: state.holidays
+                    });
+                }
             },
             saveHoliday() {
                 const idx = document.getElementById('h-idx').value;
